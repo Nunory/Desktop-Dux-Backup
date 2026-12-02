@@ -5,34 +5,37 @@ if (( EUID == 0 )); then echo 'Execute como usuario normal, sem sudo.' >&2; exit
 command -v pacman >/dev/null || { echo 'Requer Arch Linux ou derivado com pacman.' >&2; exit 1; }
 command -v curl >/dev/null || { echo 'Instale curl antes de continuar.' >&2; exit 1; }
 [[ -r /dev/tty && -w /dev/tty ]] || { echo 'Execute em um terminal interativo.' >&2; exit 1; }
+args=(--yes)
+for arg in "$@"; do
+  case "$arg" in
+    -b|--bongo-cat) args+=(--bongo-cat) ;;
+    *) echo "Opcao desconhecida: $arg" >&2; exit 1 ;;
+  esac
+done
 base='https://github.com/Nunory/Desktop-Dux-Backup/releases/download/v2.3.8'
-installer='Backup-Desktop-Dux-V2.3.8.sh'
+raw='https://raw.githubusercontent.com/Nunory/Desktop-Dux-Backup/main'
+installer='Backup-Desktop-Dux-V2.3.10.sh'
 archive='desktop-backup.tar.gz'
+installer_sha='1d31a1de3c042202cb3e6d10c2c09bba83338db5e7063ba5a2b31359c5289f56'
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-for file in SHA256SUMS "$installer" "$archive"; do
-  printf '\nBaixando %s...\n' "$file"
-  curl --fail --location --show-error --retry 3 --proto '=https' --proto-redir '=https' -o "$tmp/$file" "$base/$file"
-done
-for file in "$installer" "$archive"; do
-  expected=$(awk -v n="$file" '$2==n {print $1}' "$tmp/SHA256SUMS")
+download() {
+  printf '\nBaixando %s...\n' "$2"
+  curl --fail --location --show-error --retry 3 --proto '=https' --proto-redir '=https' -o "$tmp/$2" "$1"
+}
+download "$raw/$installer" "$installer"
+download "$base/SHA256SUMS" SHA256SUMS
+download "$base/$archive" "$archive"
+check_sha() {
+  local file=$1 expected=$2 actual
   [[ $expected =~ ^[[:xdigit:]]{64}$ ]] || { echo "Checksum invalido: $file" >&2; exit 1; }
   actual=$(sha256sum "$tmp/$file"); actual=${actual%% *}
   [[ ${actual,,} == ${expected,,} ]] || { echo "Falha de integridade: $file" >&2; exit 1; }
-done
+}
+check_sha "$installer" "$installer_sha"
+expected=$(awk -v n="$archive" '$2==n {print $1}' "$tmp/SHA256SUMS")
+check_sha "$archive" "$expected"
 bash -n "$tmp/$installer"
 gzip -t "$tmp/$archive"
-echo 'Downloads verificados. Iniciando restauracao V2.3.8.'
-# Correcao do Bongo Cat
-sudo pacman -Syu --needed --noconfirm libinput-tools
-
-if ! id -nG "$(id -un)" | grep -qw input; then
-    echo "O grupo input permite acesso aos eventos do teclado."
-    if read -r -p "Ativar Bongo Cat? [s/N]: " resposta </dev/tty; then
-        if [[ "$resposta" =~ ^[sS]$ ]]; then
-            sudo usermod -aG input "$(id -un)"
-        fi
-    fi
-fi
-
-bash "$tmp/$installer" restore "$tmp/$archive" </dev/tty
+echo 'Downloads verificados. Iniciando restauracao automatica V2.3.10.'
+bash "$tmp/$installer" restore "$tmp/$archive" "${args[@]}" </dev/tty
