@@ -14,9 +14,9 @@ for arg in "$@"; do
 done
 base='https://github.com/Nunory/Desktop-Dux-Backup/releases/download/v2.3.8'
 raw='https://raw.githubusercontent.com/Nunory/Desktop-Dux-Backup/main'
-installer='Backup-Desktop-Dux-V2.3.11.sh'
+installer='Backup-Desktop-Dux-V2.3.12.sh'
 archive='desktop-backup.tar.gz'
-installer_sha='2e18c8ddfda8d63b3f2adf3c0b92a0c73cca0127e0b4aa99eb1979e2accd7f2d'
+installer_sha='ba8d27e332d97c8474282e738e18f2010a99886d253b40f2be5495ed5a6d757d'
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 download() {
@@ -37,5 +37,5 @@ expected=$(awk -v n="$archive" '$2==n {print $1}' "$tmp/SHA256SUMS")
 check_sha "$archive" "$expected"
 bash -n "$tmp/$installer"
 gzip -t "$tmp/$archive"
-echo 'Downloads verificados. Iniciando restauracao automatica V2.3.11.'
+echo 'Downloads verificados. Iniciando restauracao automatica V2.3.12.'
 bash "$tmp/$installer" restore "$tmp/$archive" "${args[@]}" </dev/tty
