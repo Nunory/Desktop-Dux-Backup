@@ -23,4 +23,16 @@ done
 bash -n "$tmp/$installer"
 gzip -t "$tmp/$archive"
 echo 'Downloads verificados. Iniciando restauracao V2.3.8.'
+# Correcao do Bongo Cat
+sudo pacman -Syu --needed --noconfirm libinput-tools
+
+if ! id -nG "$(id -un)" | grep -qw input; then
+    echo "O grupo input permite acesso aos eventos do teclado."
+    if read -r -p "Ativar Bongo Cat? [s/N]: " resposta </dev/tty; then
+        if [[ "$resposta" =~ ^[sS]$ ]]; then
+            sudo usermod -aG input "$(id -un)"
+        fi
+    fi
+fi
+
 bash "$tmp/$installer" restore "$tmp/$archive" </dev/tty
